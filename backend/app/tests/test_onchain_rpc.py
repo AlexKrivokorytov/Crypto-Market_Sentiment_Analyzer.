@@ -8,7 +8,7 @@ from backend.app.services.price_feed import market_data_provider
 
 
 @pytest.mark.anyio
-@patch("backend.app.services.price_feed.httpx.AsyncClient")
+@patch("httpx.AsyncClient")
 async def test_fetch_onchain_metrics_fallbacks_and_limits(
     mock_client_class: MagicMock,
 ) -> None:

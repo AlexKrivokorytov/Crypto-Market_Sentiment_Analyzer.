@@ -29,6 +29,12 @@ export function useToast() {
    * Triggers a new toast alert on the screen.
    */
   function show(options: ToastOptions): string {
+    // Parallel requests often fail for the same reason: show that reason once.
+    const duplicate = activeToasts.value.find(
+      (t) => t.visible && t.title === options.title && t.message === options.message,
+    )
+    if (duplicate) return duplicate.id
+
     const id = Math.random().toString(36).substring(2, 9)
     const { type = 'info', durationMs = 5000, action } = options
 

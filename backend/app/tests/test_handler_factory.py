@@ -11,9 +11,12 @@ Validates:
   - Adding a new HANDLER_CONFIG entry is the only change needed (OCP).
 """
 
-from backend.app.services.registry import dynamic_registry
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
+
+from backend.app.services.registry import dynamic_registry
 
 from backend.app.handlers.config import HANDLER_CONFIG
 from backend.app.handlers.crypto_handler import CryptoHandler
@@ -169,16 +172,17 @@ async def test_seed_document_sentiment_label_mapping(
 
 async def test_unknown_handler_type_raises_value_error() -> None:
     """bootstrap() must raise ValueError for any unrecognised handler type."""
-    f = AssetHandlerFactory()
-    bad_config = [{"type": "futures", "id": "BAD", "name": "Bad Asset"}]
+    bad_asset = SimpleNamespace(
+        type="futures",
+        id="BAD",
+        name="Bad Asset",
+        base_price=1.0,
+        volatility=0.1,
+        seed_volume=1,
+        seed_sentiment=50,
+    )
+    registry = AsyncMock()
+    registry.get_active_assets.return_value = [bad_asset]
 
-    # Patch inside the factory module — that is where bootstrap() reads the list
-    import backend.app.handlers.factory as factory_module
-
-    original = factory_module.HANDLER_CONFIG
-    factory_module.HANDLER_CONFIG = bad_config
-    try:
-        with pytest.raises(ValueError, match="unknown handler type"):
-            await f.bootstrap(dynamic_registry)
-    finally:
-        factory_module.HANDLER_CONFIG = original
+    with pytest.raises(ValueError, match="unknown handler type"):
+        await AssetHandlerFactory().bootstrap(registry)

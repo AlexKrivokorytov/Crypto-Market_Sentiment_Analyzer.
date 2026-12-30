@@ -131,6 +131,7 @@ async def lifespan(app_inst: FastAPI) -> AsyncIterator[None]:
         hourly_aggregation_loop,
     )
     from backend.app.services.parser import rss_parser_loop
+    from backend.app.services.sentiment_engine import sentiment_engine
     from backend.app.services.registry import dynamic_registry
     from backend.app.core.seed import (
         get_default_assets,
@@ -147,6 +148,8 @@ async def lifespan(app_inst: FastAPI) -> AsyncIterator[None]:
         multi_word_lexicon=DEFAULT_MULTI_WORD_LEXICON,
     )
     await dynamic_registry.initialize_defaults(default_assets, default_lexicon)
+    # Without this the local (VADER) fallback has an empty lexicon and scores everything 0.
+    await sentiment_engine.reload()
 
     # 2. Bootstrap the asset handler factory
     await handler_factory.bootstrap(dynamic_registry)
@@ -257,7 +260,6 @@ app.add_exception_handler(RateLimitExceeded, cast(Any, _rate_limit_exceeded_hand
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_origin_regex=r"https://.*\.onrender\.com|https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -282,12 +282,14 @@ async def get_asset_metrics(request: Request, asset_id: str) -> AssetMetrics:
     summary="Get order book depth and imbalance for a specific asset",
 )
 @limiter.limit("60/minute")
-async def get_orderbook_imbalance(request: Request, asset_id: str) -> OrderBookImbalance:
+async def get_orderbook_imbalance(
+    request: Request, asset_id: str
+) -> OrderBookImbalance:
     asset_id = asset_id.upper()
     from backend.app.services.price_feed import market_data_provider
+
     data = await market_data_provider.fetch_binance_orderbook(asset_id)
     return OrderBookImbalance(**data)
-
 
 
 @router.get(
@@ -386,17 +388,18 @@ async def analyze_article_sentiment_endpoint(
             )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"OpenRouter API returned error {status_code}: {exc.response.text}",
+            detail=f"OpenRouter API returned error {status_code}.",
         )
     except (httpx.TimeoutException, httpx.RequestError):
         raise HTTPException(
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,
             detail="OpenRouter API request timed out or failed to connect.",
         )
-    except Exception as exc:
+    except Exception:
+        logger.exception("article_analysis_failed: article_id=%s", article_id)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Sentiment analysis processing failed: {str(exc)}",
+            detail="Sentiment analysis processing failed.",
         )
 
     # Update MongoDB article document
